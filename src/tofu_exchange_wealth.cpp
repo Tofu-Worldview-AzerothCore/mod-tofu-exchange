@@ -1,8 +1,8 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): Guild Wealth Info, the numbers behind the TofuWealth client addon's window on the guild bank frame.
+ * mod-tofu-exchange: Guild Wealth Info, the numbers behind the TofuWealth client addon's window on the guild bank frame.
  *
  * Request: the addon sends ".tofuwealth hello" or ".tofuwealth get" on the core's addon command channel (prefix "AzerothCore"). Chat is handled on the world thread (CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE), and the command only queues the request.
- * Answer: hidden addon whispers to the player himself, prefix "TofuWealth", one row per message (at most MAX_MESSAGE bytes with the prefix). "hello" gets "ON" while the feature is on and nothing while it is off, so the addon hides its button when no answer comes.
+ * Answer: hidden addon whispers to the player, prefix "TofuWealth", one row per message (at most MAX_MESSAGE bytes with the prefix). "hello" gets "ON" while the feature is on and nothing while it is off, so the addon hides its button when no answer comes.
  * Snapshot: WorldScript::OnUpdate runs after MapMgr::Update has waited for every map thread, so no player is being updated while it reads them. For the requester's guild it starts async queries for what only the database has (offline members, the guild bank's items, account names and GM levels, Jamba keep amounts), then, when all are in, reads online members, auctions, and the guild bank's gold from memory (online members' memory wins over their rows) and sends the rows. A guild's snapshot is reused for CACHE_SECONDS; a player may ask once every PLAYER_COOLDOWN_SECONDS.
  * Who counts: every character on the guild roster, online or offline, except characters on accounts with GM access (account_access gmlevel above 0 for this realm or all realms, or an online session above player security). Accounts whose name contains "denq" are shown as their first letter and the digits at the end of the name.
  *

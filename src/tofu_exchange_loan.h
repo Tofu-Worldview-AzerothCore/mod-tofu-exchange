@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): Blackwater Lending, a per-character loan sold by Gizzlo Coinwhistle.
+ * mod-tofu-exchange: Blackwater Lending, a per-character loan sold by Gizzlo Coinwhistle.
  *
  * The broker's gossip script (tofu_exchange.cpp) calls AddHubOption on its first page and passes every select whose sender is in [SENDER_FIRST, SENDER_LAST] to OnSelect.
  */

@@ -1,12 +1,12 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): the Coinwhistle Mint (Chris, 2026-12-20 and 2026-12-21). Code identifiers keep the internal name Notes.
+ * mod-tofu-exchange: the Coinwhistle Mint. Code identifiers keep the internal name Notes.
  *
  * Steamwheedle Doubloons are items 900149 to 900153 (module SQL tofu_exchange_2026_12_20_00_bearer_notes): one name and one icon (display 47816, the Golden Pig Coin's) for all five, worth 1,000, 5,000, 10,000, 25,000, and 100,000 gold, common to legendary quality, stack 200, not bound. Their BuyPrice and SellPrice are both the face value, so any vendor buys them back at face and no gold is made or lost; they let a character carry gold past the core's gold cap.
  * Gizzlo's hub option opens a page (npc_text 900086) with:
  *   Buy doubloons: the vendor window of npc_vendor list 900087, a list-only entry with no creature_template row (SendListInventory(guid, 900087) stores it as the session's current vendor, and the core's buy handler sells from it).
  *   Break down my doubloons: every doubloon in the bags becomes doubloons of the next size down (100,000 = 4 x 25,000; 25,000 = 2 x 10,000 + 5,000; 10,000 = 2 x 5,000; 5,000 = 5 x 1,000; 1,000 stays).
  *   Change up my doubloons: the face value of every doubloon in the bags, paid back in the fewest doubloons (largest first).
- * Both swaps run at once (no confirm box; Chris, 2026-12-20), only on the bags (backpack and ordinary bags; the bank is left alone), and only when the result fits in the slots the old doubloons free plus the empty ones; otherwise nothing changes and Gizzlo says how many more slots are needed. No gold moves, so the gold cap and Blackwater Lending play no part.
+ * Both swaps run at once (no confirm box), only on the bags (backpack and ordinary bags; the bank is left alone), and only when the result fits in the slots the old doubloons free plus the empty ones; otherwise nothing changes and Gizzlo says how many more slots are needed. No gold moves, so the gold cap and Blackwater Lending play no part.
  * Off unless TofuExchange.Enable and TofuExchange.Notes.Enable are 1. Bots never talk to Gizzlo.
  * Guards that run whatever the switches say:
  *   Selling: the core's WorldSession::HandleSellItemOpcode computes SellPrice x count in 32 bits and checks the gold cap with MAX_MONEY_AMOUNT - that, so a stack worth more than the cap (2,147,483,646 copper, about 214,748 gold; for example three 100,000 gold doubloons) wraps and the seller loses the doubloons for a wrong amount. PlayerScript::OnPlayerCanSellItem refuses a doubloon stack whose value does not fit in the seller's purse, with a message to split the stack.

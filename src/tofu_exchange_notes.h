@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): the Coinwhistle Mint, the Steamwheedle Doubloons sold by Gizzlo Coinwhistle (internal name Notes).
+ * mod-tofu-exchange: the Coinwhistle Mint, the Steamwheedle Doubloons sold by Gizzlo Coinwhistle (internal name Notes).
  *
  * The broker's gossip script (tofu_exchange.cpp) calls AddHubOption on its first page and passes every select whose sender is in [SENDER_FIRST, SENDER_LAST] to OnSelect.
  */

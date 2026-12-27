@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): weekly memberships sold by Gizzlo Coinwhistle.
+ * mod-tofu-exchange: weekly memberships sold by Gizzlo Coinwhistle.
  *
  * Product 1: Coinwhistle Repair Rebate Club (senders 20 to 29). Product 2: Coinwhistle Spirit Express, called Afterlife Assurance in code (senders 30 to 39; its spirit healer option is in tofu_exchange_assurance.cpp). The broker's gossip script (tofu_exchange.cpp) calls AddHubOption on its first page and passes every select whose sender is in [SENDER_FIRST, SENDER_LAST] to OnSelect.
  */

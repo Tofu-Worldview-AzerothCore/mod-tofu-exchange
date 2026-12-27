@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): bond item IDs and odds shared by the bond broker (tofu_exchange.cpp) and the other parts of the module.
+ * mod-tofu-exchange: bond item IDs and odds shared by the bond broker (tofu_exchange.cpp) and the other parts of the module.
  *
  * The item ID layout must match tools/generate_bonds.py. Definitions are in tofu_exchange.cpp.
  */

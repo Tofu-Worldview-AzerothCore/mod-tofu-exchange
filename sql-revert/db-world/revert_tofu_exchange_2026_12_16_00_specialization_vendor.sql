@@ -1,2 +1,2 @@
--- Revert of tofu_exchange_2026_12_16_00_specialization_vendor.sql (wow-tofuworld-exchange). The forward file only deletes npc_vendor entry 900086; the Everlook tome lists live in Meezlo Coinwhistle's file in wow-tofuworld-internal (list 900103 (Everlook Trade Specializations)), so there is nothing to restore here.
+-- Revert of tofu_exchange_2026_12_16_00_specialization_vendor.sql. The forward file only deletes npc_vendor entry 900086, so there is nothing to restore here.
 -- Check: SELECT COUNT(*) FROM acore_world.npc_vendor WHERE entry = 900086; -- expected 0

@@ -1,9 +1,9 @@
 [worldserver]
 
 ###################################################################################################
-# wow-tofuworld-exchange (mod-tofu-exchange)
+# mod-tofu-exchange
 #
-# Bond broker Gizzlo Coinwhistle <Bond Broker>, creature entry 900080. Every key here is read at startup and again on .reload config (in-game chat or the worldserver console), with no rebuild or restart.
+# Bond broker Gizzlo Coinwhistle <Financial Services>, creature entry 900080. Every key here is read at startup and again on .reload config (in-game chat or the worldserver console), with no rebuild or restart.
 #
 # Bond prices, payouts, names, and durations are in the module SQL (tools/generate_bonds.py), not here: the face value is the unmatured item's BuyPrice and each payout is the result item's vendor SellPrice.
 # Each term rolls once when a bond matures: 1 to FullChance pays in full (the matured certificate), the next DefaultChance numbers default (the defaulted certificate, 50% back), and the rest are worthless. FullChance + DefaultChance must be at most 100, or that term uses the defaults below.

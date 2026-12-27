@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): Blackwater Lending (named Steamwheedle Loans until 2026-12-14), a per-character loan sold by Gizzlo Coinwhistle (creature 900080).
+ * mod-tofu-exchange: Blackwater Lending, a per-character loan sold by Gizzlo Coinwhistle (creature 900080).
  *
  * Borrowing: one loan at a time, of 1, 10, 50, 100, 500, or 1,000 gold; the character owes the amount plus TofuExchange.Loan.FeePercent. The loan has no deadline and no interest: it lasts until it is paid.
  * Collection: PlayerScript::OnPlayerMoneyChanged runs at the top of Player::ModifyMoney with the amount by reference, before anything changes. Every positive amount (loot, quest rewards, vendor sales, gold taken from mail, guild bank withdrawals, other modules' payouts) goes to the loan first, and only what is left over reaches the character. Each collection prints a system message with what is left. At Gizzlo the character can also pay from gold on hand ("Here's the rest of the loan").
