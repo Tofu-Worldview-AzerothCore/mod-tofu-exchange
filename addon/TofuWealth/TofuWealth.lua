@@ -24,7 +24,7 @@ local DEBT_TIPS = {
 local PRODUCTS = { "Repair Rebate Club", "Spirit Express" }
 local SUBS_TIP = "What each character pays Gizzlo next: one weekly payment per active subscription, never more than one. A subscription whose week ends while the character is offline pauses, and renews at the next login. A canceled one owes nothing."
 local GRAY = "|cffa8a8ad"
-local JAMBA_TIP = "The gold this character keeps on hand, set in Jamba-Trade (\"Adjust Toon Money While Visiting The Guild Bank\" and \"Amount of Gold\"). At the guild bank, gold above it is deposited and a shortfall is withdrawn, so a character sitting exactly at this amount has nothing spare. \"Off\" means the character has no Jamba keep set."
+local KEEP_TIP = "The gold this character keeps on hand, set in Tofu UI (/tofuui). At the guild bank, gold above it is deposited and a shortfall is withdrawn, so a character sitting exactly at this amount has nothing spare. \"Off\" means no amount is set."
 
 local GOLD_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
 local SILVER_ICON = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
@@ -398,10 +398,10 @@ Render = function()
 
   local y = -4
 
-  -- 1. Gold (held by characters); the Jamba checkbox sits on the heading line.
+  -- 1. Gold (held by characters); the checkbox sits on the heading line.
   y = Section(y, "Gold")
   BodyButton("goldAll", RIGHT - 90, y + 20, 90, showAll.gold and "Collapse" or "Expand", function() showAll.gold = not showAll.gold; Render() end)
-  BodyCheck("keepCheck", 50, y + 24, "Hide characters at Jamba-kept limit", hideAtKeep, function(self) hideAtKeep = self:GetChecked() and true or false; Render() end)
+  BodyCheck("keepCheck", 50, y + 24, "Hide characters at their kept gold", hideAtKeep, function(self) hideAtKeep = self:GetChecked() and true or false; Render() end)
   local goldRows = {}
   for _, c in ipairs(SortedBy(d.chars, function(c) return c.gold end)) do
     local include = not (hideAtKeep and c.keep >= 0 and c.gold == c.keep)
@@ -414,8 +414,8 @@ Render = function()
       goldRows[#goldRows + 1] = { tostring(#goldRows + 1), c.name, c.account, c.keep >= 0 and Money(c.keep) or "off", Money(c.gold) }
     end
   end
-  HelpMark("jambaTip", 442, y, JAMBA_TIP)
-  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Jamba kept", 290, 150, "RIGHT" }, { "Gold", RIGHT - 170, 170, "RIGHT" } }, goldRows)
+  HelpMark("keepTip", 442, y, KEEP_TIP)
+  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Gold kept", 290, 150, "RIGHT" }, { "Gold", RIGHT - 170, 170, "RIGHT" } }, goldRows)
 
   -- 2. Investments (Bonds)
   y = Section(y - 6, "Investments (Bonds)")
