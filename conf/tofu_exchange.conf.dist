@@ -152,3 +152,9 @@ TofuExchange.Notes.Enable = 0
 #        Default:     0
 
 TofuExchange.WealthInfo.Enable = 0
+
+#    TofuExchange.WealthInfo.OwnerAccountPattern
+#        Description: The window shows an account as the first and last character of its name (only the first for names of up to 3 characters). An account whose name contains this text (any case) shows its first character and the number at its end instead, or only the first character when it has no number. Empty: no account is treated this way.
+#        Default:     ""
+
+TofuExchange.WealthInfo.OwnerAccountPattern = ""

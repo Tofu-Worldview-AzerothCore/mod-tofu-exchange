@@ -4,11 +4,11 @@
  * Request: the addon sends ".tofuwealth hello" or ".tofuwealth get" on the core's addon command channel (prefix "AzerothCore"). Chat is handled on the world thread (CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE), and the command only queues the request.
  * Answer: hidden addon whispers to the player, prefix "TofuWealth", one row per message (at most MAX_MESSAGE bytes with the prefix). "hello" gets "ON" while the feature is on and nothing while it is off, so the addon hides its button when no answer comes.
  * Snapshot: WorldScript::OnUpdate runs after MapMgr::Update has waited for every map thread, so no player is being updated while it reads them. For the requester's guild it starts async queries for what only the database has (offline members, the guild bank's items, account names and GM levels, Jamba keep amounts), then, when all are in, reads online members, auctions, and the guild bank's gold from memory (online members' memory wins over their rows) and sends the rows. A guild's snapshot is reused for CACHE_SECONDS; a player may ask once every PLAYER_COOLDOWN_SECONDS.
- * Who counts: every character on the guild roster, online or offline, except characters on accounts with GM access (account_access gmlevel above 0 for this realm or all realms, or an online session above player security). Accounts whose name contains "denq" are shown as their first letter and the digits at the end of the name.
+ * Who counts: every character on the guild roster, online or offline, except characters on accounts with GM access (account_access gmlevel above 0 for this realm or all realms, or an online session above player security). Account names are logins, so only the shortened form of DisplayAccount leaves the server.
  *
  * Rows (fields separated by single spaces; names never hold spaces):
  *   S <id> <asOf> <members> <bankGold> <bankGoods> <bankNotes> <bankCerts>   start of a snapshot
- *   C <id> <name> <account> <gold> <keep> <goods> <notes> <certs> <auctions> <aucStored> <aucProjected> <letters> <mailGold> <debt>   one per counted character; keep is -1 when the character has no enabled Jamba keep; debt is the Blackwater loan still owed
+ *   C <id> <name> <short account> <gold> <keep> <goods> <notes> <certs> <auctions> <aucStored> <aucProjected> <letters> <mailGold> <debt>   one per counted character; keep is -1 when the character has no enabled Jamba keep; debt is the Blackwater loan still owed
  *   B <id> <name> <term> <face> <ev> <secondsLeft>   one per unmatured bond (name "-" for the guild bank)
  *   M <id> <name> <product> <due> <secondsLeft> <renews>   one per membership (Club::Subscriptions); product 1 Repair Rebate Club, 2 Spirit Express; due is the next weekly payment, 0 when canceled; secondsLeft 0 = the week ended while offline, renews at the next login; renews 1 or 0
  *   E <id> <rows> <memberships>   end; rows counts the C and B rows, memberships the M rows
@@ -133,6 +133,8 @@ namespace TofuExchange::Wealth
     };
 
     std::atomic<bool> sEnabled{ false };
+    std::string sOwnerPattern;                         // lower case; world thread only (config loads and snapshots both run there)
+    constexpr std::size_t SHORT_ACCOUNT = 3;
     std::atomic<bool> sKeepTable{ false };             // acore_characters.tofu_autoalt_gold_keep exists (mod-autonomous-altbots)
 
     std::mutex sQueueLock;                             // guards sQueue and sLastAsk
@@ -158,12 +160,15 @@ namespace TofuExchange::Wealth
         session->SendPacket(&data);
     }
 
+    // The first and last character of an account name, or only the first when the name has at most SHORT_ACCOUNT characters. A name that contains TofuExchange.WealthInfo.OwnerAccountPattern shows its first character and the digits at its end, if any.
     std::string DisplayAccount(std::string const& username)
     {
+        if (username.empty())
+            return "?";
         std::string lower = username;
         std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return char(std::tolower(c)); });
-        if (lower.find("denq") == std::string::npos || username.empty())
-            return username;
+        if (sOwnerPattern.empty() || lower.find(sOwnerPattern) == std::string::npos)
+            return username.size() <= SHORT_ACCOUNT ? username.substr(0, 1) : username.substr(0, 1) + username.back();
         std::size_t digits = username.size();
         while (digits > 1 && std::isdigit(static_cast<unsigned char>(username[digits - 1])))
             --digits;
@@ -390,8 +395,6 @@ namespace TofuExchange::Wealth
             CharTotals const& t = totals[member.guid];
             auto account = job->accountName.find(member.account);
             std::string accountName = account != job->accountName.end() ? DisplayAccount(account->second) : "?";
-            if (accountName.empty())
-                accountName = "?";
             auto keep = job->keep.find(member.guid);
             std::string keepText = keep != job->keep.end() ? std::to_string(keep->second) : "-1";
             rows.push_back("C " + sid + " " + member.name + " " + accountName + " " + std::to_string(t.gold) + " " + keepText + " " + std::to_string(t.goods) + " " + std::to_string(t.notes) + " " + std::to_string(t.certs) + " " + std::to_string(t.auctions) + " " + std::to_string(t.aucStored) + " " + std::to_string(t.aucProjected) + " " + std::to_string(t.letters) + " " + std::to_string(t.mailGold) + " " + std::to_string(t.debt));
@@ -561,6 +564,8 @@ namespace TofuExchange::Wealth
     {
         bool enabled = sConfigMgr->GetOption<bool>("TofuExchange.Enable", false) && sConfigMgr->GetOption<bool>("TofuExchange.WealthInfo.Enable", false);
         sEnabled = enabled;
+        sOwnerPattern = sConfigMgr->GetOption<std::string>("TofuExchange.WealthInfo.OwnerAccountPattern", "");
+        std::transform(sOwnerPattern.begin(), sOwnerPattern.end(), sOwnerPattern.begin(), [](unsigned char c) { return char(std::tolower(c)); });
         LOG_INFO("module", "mod-tofu-exchange: guild wealth info {}.", enabled ? "enabled" : "disabled");
     }
 
