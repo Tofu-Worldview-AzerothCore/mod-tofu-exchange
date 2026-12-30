@@ -2,9 +2,9 @@
  * mod-tofu-exchange: the Mighty Caravan Brutosaur, sold by Meezlo Coinwhistle for 5,000,000 gold in Steamwheedle Doubloons (Chris, 2026-12-30).
  *
  * Meezlo (creature 900084) and her menus are rows of the internal repo's tofu_2026_12_14_04_coinwhistle_boxes.sql, run by the core. One option of her rumors page (gossip menu 900078) has OptionType 7 (spirit guide, which she is not, and which the core shows without a check), so a select of that type on her is ours: this script answers it with the page below.
- * The page is npc_text 900318 to 900321, the same story with another last paragraph, which names the doubloons in the player's bags. The number is drawn by the client from world states (the text's $<id>w, as in the stock texts of the Ahn'Qiraj war effort), sent just before the page, because the client keeps an npc_text it has once read:
- *   900318 none; 900319 below a million ($900000w is the thousands); 900320 a million and more ($900000w the millions, $900001w to $900003w the three digits of the thousands); 900321 the player has the mount.
- * Buying takes doubloons from the bags only, largest first, with change in doubloons (Notes::Spend), never gold: the price is far above the gold cap. It is refused for a character that knows the mount or holds its item, because the item binds.
+ * The page is npc_text 900318 to 900320, the same story with another last paragraph, which names the doubloons in the player's bags. The number is drawn by the client from world states (the text's $<id>w, as in the stock texts of the Ahn'Qiraj war effort), sent just before the page, because the client keeps an npc_text it has once read:
+ *   900318 none; 900319 below a million ($900000w is the thousands); 900320 a million and more ($900000w the millions, $900001w to $900003w the three digits of the thousands).
+ * Buying takes doubloons from the bags only, largest first, with change in doubloons (Notes::Spend), never gold: the price is far above the gold cap. There is no limit: a character may buy as many as it can pay for, also when it knows the mount (Chris, 2026-12-30), because the item trades until it is learned.
  * On while the Coinwhistle Mint is (TofuExchange.Enable and TofuExchange.Notes.Enable). Bots never talk to Meezlo.
  */
 
@@ -33,17 +33,11 @@ namespace TofuExchange::Brutosaur
     constexpr uint32 TEXT_NONE = 900318;
     constexpr uint32 TEXT_THOUSANDS = 900319;
     constexpr uint32 TEXT_MILLIONS = 900320;
-    constexpr uint32 TEXT_OWNED = 900321;
 
     constexpr uint32 STATE_HEAD = 900000;                // then three more, one digit each
 
     constexpr uint32 SENDER_BUY = 70;
     constexpr uint32 SENDER_BACK = 71;
-
-    bool Owns(Player* player)
-    {
-        return player->HasSpell(MOUNT) || player->HasItemCount(MOUNT, 1, true);
-    }
 
     void Whisper(Player* player, Creature* creature, std::string const& text)
     {
@@ -53,8 +47,6 @@ namespace TofuExchange::Brutosaur
     // Sends the numbers the text shows and says which text shows them.
     uint32 PrepareText(Player* player)
     {
-        if (Owns(player))
-            return TEXT_OWNED;
         uint32 thousands = uint32(Notes::HeldGold(player) / 1000);
         if (!thousands)
             return TEXT_NONE;
@@ -74,17 +66,13 @@ namespace TofuExchange::Brutosaur
     {
         uint32 text = PrepareText(player);
         ClearGossipMenuFor(player);
-        if (text != TEXT_OWNED)
-            AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "I'll take it: 5,000,000 gold, in Steamwheedle Doubloons only.", SENDER_BUY, 0, "Pay 5,000,000 gold in Steamwheedle Doubloons for the Mighty Caravan Brutosaur? Meezlo takes doubloons from your bags, never gold from your purse. No refunds. It needs a Riding skill of 300.", 0, false);
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "I'll take it: 5,000,000 gold, in Steamwheedle Doubloons only.", SENDER_BUY, 0, "Pay 5,000,000 gold in Steamwheedle Doubloons for the Mighty Caravan Brutosaur? Meezlo takes doubloons from your bags, never gold from your purse. No refunds. It needs a Riding skill of 300, and it can be traded until someone learns it.", 0, false);
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_BACK, 0);
         SendGossipMenuFor(player, text, creature->GetGUID());
     }
 
     void Buy(Player* player, Creature* creature)
     {
-        if (Owns(player))
-            return;
-
         uint64 missing = 0;
         switch (Notes::CanSpend(player, PRICE_GOLD, 1, missing))
         {
