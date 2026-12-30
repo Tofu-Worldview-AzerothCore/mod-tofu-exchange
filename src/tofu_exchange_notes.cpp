@@ -8,6 +8,7 @@
  *   Change up my doubloons: the face value of every doubloon in the bags, paid back in the fewest doubloons (largest first).
  * Both swaps run at once (no confirm box), only on the bags (backpack and ordinary bags; the bank is left alone), and only when the result fits in the slots the old doubloons free plus the empty ones; otherwise nothing changes and Gizzlo says how many more slots are needed. No gold moves, so the gold cap and Blackwater Lending play no part.
  * Off unless TofuExchange.Enable and TofuExchange.Notes.Enable are 1. Bots never talk to Gizzlo.
+ * Spend takes a payment in doubloons for another part of the module (tofu_exchange_brutosaur.cpp): the bags only, largest first, with change.
  * Guards that run whatever the switches say:
  *   Selling: the core's WorldSession::HandleSellItemOpcode computes SellPrice x count in 32 bits and checks the gold cap with MAX_MONEY_AMOUNT - that, so a stack worth more than the cap (2,147,483,646 copper, about 214,748 gold; for example three 100,000 gold doubloons) wraps and the seller loses the doubloons for a wrong amount. PlayerScript::OnPlayerCanSellItem refuses a doubloon stack whose value does not fit in the seller's purse, with a message to split the stack.
  *   Buying: Gizzlo's prices never get a reputation discount (OnPlayerGetReputationPriceDiscount sets 1 for creature 900080), so a doubloon can never be bought below the face value any vendor pays for it.
@@ -227,6 +228,32 @@ namespace TofuExchange::Notes
         LOG_ERROR("module", "mod-tofu-exchange: {} ({}): mint mailed doubloons {} the bags refused.", player->GetName(), player->GetGUID().GetCounter(), NOTE_ENTRY[index]);
     }
 
+    // Stores the counts in the bags, and mails what the bags refuse.
+    void Give(Player* player, Counts const& out)
+    {
+        for (uint32 i = 0; i < NOTES; ++i)
+        {
+            uint32 count = out[i];
+            if (!count)
+                continue;
+            ItemPosCountVec dest;
+            uint32 noSpace = 0;
+            InventoryResult msg = player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, NOTE_ENTRY[i], count, &noSpace);
+            uint32 stored = msg == EQUIP_ERR_OK ? count : count - std::min(noSpace, count);
+            if (stored && !dest.empty())
+            {
+                if (Item* item = player->StoreNewItem(dest, NOTE_ENTRY[i], true))
+                    player->SendNewItem(item, stored, true, false);
+                else
+                    stored = 0;
+            }
+            else
+                stored = 0;
+            if (stored < count)
+                MailRest(player, i, count - stored);
+        }
+    }
+
     void Swap(Player* player, Creature* creature, bool up)
     {
         Counts held;
@@ -265,30 +292,100 @@ namespace TofuExchange::Notes
         for (Stack const& s : stacks)
             player->DestroyItem(s.bag, s.slot, true);
 
-        for (uint32 i = 0; i < NOTES; ++i)
-        {
-            uint32 count = out[i];
-            if (!count)
-                continue;
-            ItemPosCountVec dest;
-            uint32 noSpace = 0;
-            InventoryResult msg = player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, NOTE_ENTRY[i], count, &noSpace);
-            uint32 stored = msg == EQUIP_ERR_OK ? count : count - std::min(noSpace, count);
-            if (stored && !dest.empty())
-            {
-                if (Item* item = player->StoreNewItem(dest, NOTE_ENTRY[i], true))
-                    player->SendNewItem(item, stored, true, false);
-                else
-                    stored = 0;
-            }
-            else
-                stored = 0;
-            if (stored < count)
-                MailRest(player, i, count - stored);
-        }
+        Give(player, out);
 
         Whisper(player, creature, std::string(up ? "All squared away" : "Broken down nice and small") + ", $n: " + Describe(out) + ".");
         LOG_INFO("module", "mod-tofu-exchange: {} ({}): mint {} {} ({}g) to {}.", player->GetName(), player->GetGUID().GetCounter(), up ? "changed up" : "broke down", Describe(held), Commas(TotalGold(held)), Describe(out));
+    }
+
+    bool Enabled()
+    {
+        return sEnabled.load();
+    }
+
+    uint64 HeldGold(Player* player)
+    {
+        Counts held;
+        std::vector<Stack> stacks;
+        uint32 freeSlots = 0;
+        Scan(player, held, stacks, freeSlots);
+        return TotalGold(held);
+    }
+
+    // What a payment takes and what it gives back: largest first while they fit, then the smallest one that covers the rest. False when held is worth less.
+    bool Plan(Counts const& held, uint32 gold, Counts& take, Counts& change)
+    {
+        take = {};
+        change = {};
+        if (TotalGold(held) < gold)
+            return false;
+        uint32 rest = gold;
+        for (int32 i = NOTES - 1; i >= 0; --i)
+        {
+            take[i] = std::min(held[i], rest / NOTE_GOLD[i]);
+            rest -= take[i] * NOTE_GOLD[i];
+        }
+        if (!rest)
+            return true;
+        // Every size that is left over is worth more than the rest, else the loop would have taken it.
+        for (uint32 i = 0; i < NOTES; ++i)
+            if (held[i] > take[i])
+            {
+                ++take[i];
+                Counts over = {};
+                over[0] = (NOTE_GOLD[i] - rest) / NOTE_GOLD[0];
+                change = ChangeUp(over);
+                return true;
+            }
+        return false;
+    }
+
+    Payment CanSpend(Player* player, uint32 gold, uint32 slots, uint64& missing)
+    {
+        Counts held, take, change;
+        std::vector<Stack> stacks;
+        uint32 freeSlots = 0;
+        Scan(player, held, stacks, freeSlots);
+        missing = 0;
+        if (!Plan(held, gold, take, change))
+        {
+            uint64 total = TotalGold(held);
+            missing = total < gold ? gold - total : 0;
+            return Payment::SHORT;
+        }
+        uint32 needed = 0;
+        if (!SlotsNeeded(change, needed))
+            return Payment::SHORT;
+        needed += slots;
+        if (needed <= freeSlots)
+            return Payment::OK;
+        missing = needed - freeSlots;
+        return Payment::NO_SPACE;
+    }
+
+    bool Spend(Player* player, uint32 gold, std::string& taken, std::string& change)
+    {
+        Counts held, take, back;
+        std::vector<Stack> stacks;
+        uint32 freeSlots = 0;
+        Scan(player, held, stacks, freeSlots);
+        if (!Plan(held, gold, take, back))
+            return false;
+        Counts left = take;
+        for (Stack const& s : stacks)
+        {
+            Item* item = player->GetItemByPos(s.bag, s.slot);
+            int32 i = item ? IndexOf(item->GetEntry()) : -1;
+            if (i < 0 || !left[i])
+                continue;
+            uint32 count = std::min(left[i], item->GetCount());
+            left[i] -= count;
+            player->DestroyItemCount(item, count, true);
+        }
+        Give(player, back);
+        taken = Describe(take);
+        change = back == Counts{} ? "" : Describe(back);
+        return true;
     }
 
     void ShowPage(Player* player, Creature* creature)

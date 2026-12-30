@@ -131,6 +131,7 @@ TofuExchange.Loan.FeePercent = 20
 #
 # Items 900149 to 900153 (module SQL tofu_exchange_2026_12_20_00_bearer_notes): one name, worth 1,000 to 100,000 gold, stack 200, not bound. Any vendor buys them back at face value, so gold past the core's gold cap can be carried as doubloons.
 # Gizzlo's page sells them (npc_vendor list 900087), breaks every doubloon in the bags down one size, and changes them all up into the fewest doubloons.
+# While the Mint is on, Meezlo Coinwhistle (creature 900084) also sells the Mighty Caravan Brutosaur for 5,000,000 gold in doubloons (src/tofu_exchange_brutosaur.cpp).
 ###################################################################################################
 
 #    TofuExchange.Notes.Enable
