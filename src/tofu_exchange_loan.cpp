@@ -11,6 +11,7 @@
  */
 
 #include "tofu_exchange_loan.h"
+#include "tofu_exchange_voice.h"
 
 #include "Chat.h"
 #include "Config.h"
@@ -265,7 +266,7 @@ namespace TofuExchange::Loan
             AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Outstanding: " + Money(d.left) + " of " + Money(d.owed) + ". Term: forever, or until it's paid.", SENDER_SHOW, 0);
             uint32 pay = std::min<uint32>(player->GetMoney(), d.left);
             if (pay)
-                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Here's the rest of the loan (" + Money(pay) + ").", SENDER_REPAY, 0, "Pay Gizzlo " + Money(pay) + " toward your Blackwater loan?", pay, false);
+                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Here's the rest of the loan (" + Money(pay) + ").", SENDER_REPAY, 0, std::string(Voice::Pick(creature, "Pay Gizzlo ", "Pay Gizzy ")) + Money(pay) + " toward your Blackwater loan?", pay, false);
         }
         else
         {
@@ -278,7 +279,7 @@ namespace TofuExchange::Loan
             }
         }
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_BACK, 0);
-        SendGossipMenuFor(player, TEXT_LOAN, creature);
+        SendGossipMenuFor(player, Voice::Text(creature, TEXT_LOAN), creature);
     }
 
     void Borrow(Player* player, Creature* creature, uint32 index)
@@ -293,12 +294,12 @@ namespace TofuExchange::Loan
         uint32 principal = AMOUNTS_GOLD[index] * 10000;
         if (HasPendingCod(player))
         {
-            Whisper(player, creature, "Not while a cash-on-delivery package is waiting in your mailbox, friend. Deal with that first.");
+            Whisper(player, creature, Voice::Pick(creature, "Not while a cash-on-delivery package is waiting in your mailbox, friend. Deal with that first.", "You've got a cash-on-delivery package sitting in your mailbox, $n. Clear that up and I'll find the forms."));
             return;
         }
         if (uint64(player->GetMoney()) + principal > MAX_MONEY_AMOUNT)
         {
-            Whisper(player, creature, "Your purse can't hold another " + Money(principal) + ", friend. The Raiders don't lend gold you'd only drop on the floor.");
+            Whisper(player, creature, Voice::IsGizzy(creature) ? "You can't even close that purse as it is! Another " + Money(principal) + " won't fit, $n." : "Your purse can't hold another " + Money(principal) + ", friend. The Raiders don't lend gold you'd only drop on the floor.");
             return;
         }
 
@@ -320,7 +321,7 @@ namespace TofuExchange::Loan
             sDebts[guid] = d;
             sRows = uint32(sDebts.size());
         }
-        Whisper(player, creature, "Pleasure doing business, $n! You owe the Raiders " + Money(d.owed) + ". Every copper that comes your way comes to me until it's paid.");
+        Whisper(player, creature, Voice::IsGizzy(creature) ? "Signed, stamped, and blotted! That's " + Money(d.owed) + " you owe, $n. Dad does the collecting, and Dad never forgets." : "Pleasure doing business, $n! You owe the Raiders " + Money(d.owed) + ". Every copper that comes your way comes to me until it's paid.");
         LOG_INFO("module", "mod-tofu-exchange: {} ({}): loan of {} taken, owes {}.", player->GetName(), guid, Money(principal), Money(d.owed));
 #ifdef TOFU_HAS_JOURNAL_ISLAND
         Journal::Island::OnLoanTaken(player);
@@ -358,12 +359,12 @@ namespace TofuExchange::Loan
 
         if (left)
         {
-            Whisper(player, creature, "Much obliged, $n. " + Money(left) + " left to pay.");
+            Whisper(player, creature, std::string(Voice::Pick(creature, "Much obliged, $n. ", "One more line crossed out, $n. ")) + Money(left) + " left to pay.");
             LOG_INFO("module", "mod-tofu-exchange: {} ({}): paid {} toward the loan at Gizzlo, {} left.", player->GetName(), guid, Money(pay), Money(left));
         }
         else
         {
-            Whisper(player, creature, "Paid in full! A pleasure, $n. Mail, trade, and the auction house are yours again.");
+            Whisper(player, creature, Voice::Pick(creature, "Paid in full! A pleasure, $n. Mail, trade, and the auction house are yours again.", "Paid in full! I get to use the big red stamp! Mail, trade, and the auction house are yours again, $n."));
             LOG_INFO("module", "mod-tofu-exchange: {} ({}): loan paid in full at Gizzlo ({} paid).", player->GetName(), guid, Money(pay));
         }
     }

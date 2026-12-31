@@ -9,6 +9,7 @@
  */
 
 #include "tofu_exchange_membership.h"
+#include "tofu_exchange_voice.h"
 
 #include "Chat.h"
 #include "Config.h"
@@ -75,6 +76,7 @@ namespace TofuExchange::Club
         char const* fullName;                          // used in the join confirm box
         char const* joinLabel;                         // "<joinLabel> <premium> a week."
         char const* welcome;                           // Gizzlo's whisper on joining
+        char const* welcomeGizzy;                      // his daughter's
         char const* covered;                           // the payment mail's coverage sentence (the club adds its cap, or "in full" with no cap)
         char const* guarantee;                         // the payment mail's last line before the signature
         bool hasCap;
@@ -82,8 +84,8 @@ namespace TofuExchange::Club
 
     ProductInfo const PRODUCT[PRODUCTS] =
     {
-        { TEXT_CLUB, "Repair Rebate Club", "Rebate", "rebate club", "Repair Rebate Club", "Repair Rebate Club membership", "the Coinwhistle Repair Rebate Club", "Join the club for", "Welcome to the club, $n! Your repairs are covered for the next 7 days.", "Your repairs are covered for the next 7 days", "Every copper you hand a blacksmith comes straight back to you. That is the Steamwheedle guarantee!", true },
-        { TEXT_ASSURANCE, "Coinwhistle Spirit Express", "Assurance", "spirit express", "Spirit Express", "Spirit Express pass", "Coinwhistle Spirit Express", "Buy a pass for", "Welcome aboard, $n! The Cartel has your spirit covered for the next 7 days.", "Should you meet an untimely end in the next 7 days, just tell a spirit healer you're covered.", "Walking is for the living. That is the Coinwhistle guarantee!", false },
+        { TEXT_CLUB, "Repair Rebate Club", "Rebate", "rebate club", "Repair Rebate Club", "Repair Rebate Club membership", "the Coinwhistle Repair Rebate Club", "Join the club for", "Welcome to the club, $n! Your repairs are covered for the next 7 days.", "You're in, $n! I wrote your name in the good ink. Go dent something, the next 7 days are on us.", "Your repairs are covered for the next 7 days", "Every copper you hand a blacksmith comes straight back to you. That is the Steamwheedle guarantee!", true },
+        { TEXT_ASSURANCE, "Coinwhistle Spirit Express", "Assurance", "spirit express", "Spirit Express", "Spirit Express pass", "Coinwhistle Spirit Express", "Buy a pass for", "Welcome aboard, $n! The Cartel has your spirit covered for the next 7 days.", "All set, $n! For the next 7 days, dying is only a short trip. Please don't test it on my account.", "Should you meet an untimely end in the next 7 days, just tell a spirit healer you're covered.", "Walking is for the living. That is the Coinwhistle guarantee!", false },
     };
 
     constexpr uint32 BRACKETS = 5;
@@ -502,7 +504,7 @@ namespace TofuExchange::Club
             AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, std::string(info.joinLabel) + " " + Money(premium) + " a week.", SenderOf(p, OFF_JOIN), 0, confirm, premium, false);
         }
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SenderOf(p, OFF_BACK), 0);
-        SendGossipMenuFor(player, info.text, creature);
+        SendGossipMenuFor(player, Voice::Text(creature, info.text), creature);
     }
 
     void Join(Player* player, Creature* creature, uint32 p)
@@ -517,10 +519,10 @@ namespace TofuExchange::Club
         if (!Pay(player, p, m, false))
         {
             Conf conf = GetConf();
-            Whisper(player, creature, "Come back when your purse is heavier, friend. The fee is " + Money(conf.product[p].premiumGold[BracketOf(player->GetLevel())] * 10000) + ".");
+            Whisper(player, creature, std::string(Voice::Pick(creature, "Come back when your purse is heavier, friend. The fee is ", "Um. I counted it, and it isn't enough, $n. The fee is ")) + Money(conf.product[p].premiumGold[BracketOf(player->GetLevel())] * 10000) + ".");
             return;
         }
-        Whisper(player, creature, PRODUCT[p].welcome);
+        Whisper(player, creature, Voice::Pick(creature, PRODUCT[p].welcome, PRODUCT[p].welcomeGizzy));
     }
 
     void SetRenewal(Player* player, Creature* creature, uint32 p, bool autorenew)
@@ -533,7 +535,7 @@ namespace TofuExchange::Club
         SaveRow(trans, p, m);
         CharacterDatabase.CommitTransaction(trans);
         PutMember(p, m);
-        Whisper(player, creature, autorenew ? "Back on the books! Your membership will renew as usual." : "Renewal canceled. Your coverage runs until your paid week ends. No hard feelings... well, some.");
+        Whisper(player, creature, autorenew ? Voice::Pick(creature, "Back on the books! Your membership will renew as usual.", "I never really crossed you out, $n. It renews as usual!") : Voice::Pick(creature, "Renewal canceled. Your coverage runs until your paid week ends. No hard feelings... well, some.", "Canceled. You're covered until your paid week ends. I'll be the one telling Dad, so thanks for that."));
         LOG_INFO("module", "mod-tofu-exchange: {} ({}): {} renewal {}.", player->GetName(), m.guid, PRODUCT[p].logName, autorenew ? "resumed" : "canceled");
     }
 

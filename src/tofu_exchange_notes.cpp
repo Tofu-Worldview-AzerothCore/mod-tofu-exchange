@@ -11,10 +11,11 @@
  * Spend takes a payment in doubloons for another part of the module (tofu_exchange_brutosaur.cpp): the bags only, largest first, with change.
  * Guards that run whatever the switches say:
  *   Selling: the core's WorldSession::HandleSellItemOpcode computes SellPrice x count in 32 bits and checks the gold cap with MAX_MONEY_AMOUNT - that, so a stack worth more than the cap (2,147,483,646 copper, about 214,748 gold; for example three 100,000 gold doubloons) wraps and the seller loses the doubloons for a wrong amount. PlayerScript::OnPlayerCanSellItem refuses a doubloon stack whose value does not fit in the seller's purse, with a message to split the stack.
- *   Buying: Gizzlo's prices never get a reputation discount (OnPlayerGetReputationPriceDiscount sets 1 for creature 900080), so a doubloon can never be bought below the face value any vendor pays for it.
+ *   Buying: Gizzlo's and Gizzy's prices never get a reputation discount (OnPlayerGetReputationPriceDiscount sets 1 for creatures 900080 and 900150), so a doubloon can never be bought below the face value any vendor pays for it.
  */
 
 #include "tofu_exchange_notes.h"
+#include "tofu_exchange_voice.h"
 
 #include "Bag.h"
 #include "Chat.h"
@@ -263,21 +264,21 @@ namespace TofuExchange::Notes
 
         if (held == Counts{})
         {
-            Whisper(player, creature, "You've got no doubloons in your bags, $n. Nothing to change.");
+            Whisper(player, creature, Voice::Pick(creature, "You've got no doubloons in your bags, $n. Nothing to change.", "I looked twice, $n. There isn't one doubloon in there."));
             return;
         }
 
         Counts out = up ? ChangeUp(held) : BreakDown(held);
         if (out == held)
         {
-            Whisper(player, creature, up ? "Your doubloons are already as big as they come, $n." : "Those are all 1,000g doubloons, $n. I don't strike anything smaller.");
+            Whisper(player, creature, up ? Voice::Pick(creature, "Your doubloons are already as big as they come, $n.", "They don't come any bigger, $n. Dad says the next size up is a shield.") : Voice::Pick(creature, "Those are all 1,000g doubloons, $n. I don't strike anything smaller.", "Those are all 1,000g doubloons, $n. Any smaller and it's just gold."));
             return;
         }
 
         uint32 needed = 0;
         if (!SlotsNeeded(out, needed))
         {
-            Whisper(player, creature, "My coin stock is in a mess today. Come back later, $n.");
+            Whisper(player, creature, Voice::Pick(creature, "My coin stock is in a mess today. Come back later, $n.", "Somebody mixed up my coin trays! Give me a while, $n."));
             LOG_ERROR("module", "mod-tofu-exchange: mint: an item template of 900149 to 900153 is missing.");
             return;
         }
@@ -285,7 +286,7 @@ namespace TofuExchange::Notes
         if (needed > available)
         {
             uint32 more = needed - available;
-            Whisper(player, creature, "You'll need " + std::to_string(more) + " more free bag slot" + (more == 1 ? "" : "s") + " for that, $n.");
+            Whisper(player, creature, "You'll need " + std::to_string(more) + " more free bag slot" + (more == 1 ? "" : "s") + " for that, $n." + (Voice::IsGizzy(creature) ? " I'm not balancing them on the tail." : ""));
             return;
         }
 
@@ -294,7 +295,7 @@ namespace TofuExchange::Notes
 
         Give(player, out);
 
-        Whisper(player, creature, std::string(up ? "All squared away" : "Broken down nice and small") + ", $n: " + Describe(out) + ".");
+        Whisper(player, creature, std::string(up ? Voice::Pick(creature, "All squared away", "Stacked, counted, and counted again") : Voice::Pick(creature, "Broken down nice and small", "All in little piles, just how I like them")) + ", $n: " + Describe(out) + ".");
         LOG_INFO("module", "mod-tofu-exchange: {} ({}): mint {} {} ({}g) to {}.", player->GetName(), player->GetGUID().GetCounter(), up ? "changed up" : "broke down", Describe(held), Commas(TotalGold(held)), Describe(out));
     }
 
@@ -402,7 +403,7 @@ namespace TofuExchange::Notes
         AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Break down my doubloons " + inBags + ".", SENDER_BREAK, 0);
         AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Change up my doubloons " + inBags + ".", SENDER_UP, 0);
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_BACK, 0);
-        SendGossipMenuFor(player, TEXT_PAGE, creature);
+        SendGossipMenuFor(player, Voice::Text(creature, TEXT_PAGE), creature);
     }
 
     void AddHubOption(Player* player)
@@ -466,7 +467,7 @@ public:
 
     void OnPlayerGetReputationPriceDiscount(Player const* /*player*/, Creature const* creature, float& discount) override
     {
-        if (creature && creature->GetEntry() == TofuExchange::Notes::NPC_ENTRY)
+        if (creature && TofuExchange::Voice::IsBroker(creature->GetEntry()))
             discount = 1.0f;
     }
 };

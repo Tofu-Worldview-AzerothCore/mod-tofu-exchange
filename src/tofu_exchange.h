@@ -9,6 +9,9 @@
 
 #include "Define.h"
 
+class Creature;
+class Player;
+
 namespace TofuExchange
 {
     constexpr uint32 TERMS = 3;                        // 0 Kirin Tor, 1 Steamwheedle, 2 Venture Co.
@@ -26,6 +29,13 @@ namespace TofuExchange
 
     // The current conf odds of a term in percent; worthless is the rest. Safe from any thread.
     void BondOdds(uint32 term, uint32& fullChance, uint32& defaultChance);
+
+    // The gossip of Financial Services, for whichever broker creature is (tofu_exchange_voice.h).
+    namespace Broker
+    {
+        void Hello(Player* player, Creature* creature);
+        void Select(Player* player, Creature* creature, uint32 sender, uint32 action);
+    }
 }
 
 #endif

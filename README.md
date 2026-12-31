@@ -8,7 +8,7 @@ Adds a goblin banker who sells playful financial products for gold.
 - Weekly memberships that refund repairs or carry a dead character's ghost to its body.
 - One loan per character, repaid from gold earned.
 - Doubloons worth up to 100,000 gold, to hold more than the gold cap (about 214,748 gold).
-- A mount for 5,000,000 gold, paid in doubloons (needs mod-retail-collection and a seller NPC, not included).
+- Two mounts for 5,000,000 and 25,000,000 gold, paid in doubloons (needs mod-retail-collection and a seller NPC, not included). The second unlocks after the first and carries an auction house, a mailbox, a bank, a guild bank, and a second banker.
 
 ## Install
 
