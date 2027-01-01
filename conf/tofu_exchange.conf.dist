@@ -159,3 +159,21 @@ TofuExchange.WealthInfo.Enable = 0
 #        Default:     ""
 
 TofuExchange.WealthInfo.OwnerAccountPattern = ""
+
+###################################################################################################
+# Token buyer (Pennik Coinwhistle <Token Buyer>, creature 900197, on GM Island; src/tofu_exchange_tokens.cpp)
+#
+# He pays gold for the currencies of the Journal's Currencies tab: Honor and Arena Points, emblems, marks, shards, seals, and tokens. The base rates are in the code; RateMultiplier scales all of them. There is no buyback.
+###################################################################################################
+
+#    TofuExchange.Tokens.Enable
+#        Description: Pennik buys tokens (also needs TofuExchange.Enable = 1). 0 leaves him on the island with nothing to sell to him.
+#        Default:     0
+
+TofuExchange.Tokens.Enable = 0
+
+#    TofuExchange.Tokens.RateMultiplier
+#        Description: Every payout is multiplied by this (0 to 100). 2 pays double, 0.5 pays half.
+#        Default:     1
+
+TofuExchange.Tokens.RateMultiplier = 1
