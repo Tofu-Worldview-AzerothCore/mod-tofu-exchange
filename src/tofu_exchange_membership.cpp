@@ -2,7 +2,7 @@
  * mod-tofu-exchange: weekly per-character memberships sold by Gizzlo Coinwhistle (creature 900080). One engine runs two products: the Coinwhistle Repair Rebate Club (product 1) and Coinwhistle Spirit Express (product 2, called Afterlife Assurance or Assurance in code, conf, and tables; its spirit healer option is in tofu_exchange_assurance.cpp).
  *
  * Membership (both products): joining at Gizzlo takes the week's premium (by the character's level bracket at payment) and starts a 7-day real-time period (the club also gets that bracket's rebate cap). At the deadline the premium is taken again (renewal) and the next period starts at that moment. A deadline that passes while the character is offline (or the product is off) pauses the membership: the next login takes one payment and starts a new period then; missed weeks are neither charged nor counted. Cancel stops renewal without a refund; the period runs out and the membership ends. Every payment, failed renewal, and end sends a mail. Lifetime weeks paid are kept forever.
- * Member Exclusive (each product counts its own weeks): on each payment, with N = weeks paid before it, N% chance of Landro's Pet Box (50301) and N/2% chance of Landro's Gift Box (54218), rolled independently, mailed separately.
+ * Member Exclusive (each product counts its own weeks): on each payment, with N = weeks paid before it, N% chance of a Landro's Pet Box and N/2% chance of a Landro's Gift Box, rolled independently, mailed separately; each box is the Old one (50301, 54218) or the New one (900346, 900345), even odds.
  * Rebate: PlayerScript::OnPlayerBeforeDurabilityRepair fires before the core repairs (one item or Repair All) with the final discount and the guild-bank flag, but no cost and no after-repair hook exists. So the module computes each damaged item's cost with the core's own formula (Player::DurabilityRepair) and, on the player's next update, rebates the items now at full durability: the core restores an item only when its charge (own gold or guild bank) succeeded. The rebate is mailed at once, limited by the period's cap; a cap of 0 means no cap.
  * State: acore_characters.tofu_exchange_membership (key guid and product), loaded once at startup into memory and written on every change. Bots never talk to Gizzlo, so they never have a row; their repairs leave after one map lookup.
  * Character GUIDs are reused: at startup the core hands out MAX(characters.guid) + 1, so deleting the newest character and restarting gives its GUID to the next new one. A character's rows are deleted with it (OnPlayerDeleteFromDB, inside the core's delete transaction), and rows of characters that no longer exist (deleted with plain SQL) are purged at startup, before anyone can log in.
@@ -48,6 +48,8 @@ namespace TofuExchange::Club
     constexpr uint32 WEEK = 7 * 24 * 3600;
     constexpr uint32 ITEM_PET_BOX = 50301;
     constexpr uint32 ITEM_GIFT_BOX = 54218;
+    constexpr uint32 ITEM_NEW_PET_BOX = 900346;
+    constexpr uint32 ITEM_NEW_GIFT_BOX = 900345;
 
     // Products: index 0 = the club (product 1, senders 20 to 29), index 1 = Afterlife Assurance (product 2, senders 30 to 39).
     constexpr uint32 PRODUCTS = 2;
@@ -293,9 +295,9 @@ namespace TofuExchange::Club
         bool petBox = weeksBefore > 0 && urand(1, 100) <= std::min<uint32>(weeksBefore, 100);
         bool giftBox = weeksBefore > 0 && urand(1, 200) <= std::min<uint32>(weeksBefore, 200);
         if (petBox)
-            gifts.push_back(ITEM_PET_BOX);
+            gifts.push_back(urand(0, 1) ? ITEM_NEW_PET_BOX : ITEM_PET_BOX);
         if (giftBox)
-            gifts.push_back(ITEM_GIFT_BOX);
+            gifts.push_back(urand(0, 1) ? ITEM_NEW_GIFT_BOX : ITEM_GIFT_BOX);
 
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
         player->SaveGoldToDB(trans);
