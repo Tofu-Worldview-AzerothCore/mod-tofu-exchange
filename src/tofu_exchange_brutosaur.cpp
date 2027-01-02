@@ -55,7 +55,7 @@ namespace TofuExchange::Brutosaur
     constexpr Product PRODUCT[] =
     {
         { 401039, 5000000, 900318, 150, "Mighty Caravan Brutosaur", "Sold! She likes melons, %s, and she remembers who brings them. Don't park her on anything you're fond of." },
-        { 402265, 25000000, 900324, 150, "Trader's Gilded Brutosaur", "Sold! Tilly keeps the keys, %s, and Gizzy keeps the books. If Gizzlo asks, his daughter is studying abroad." },
+        { 402265, 25000000, 900324, 150, "Trader's Gilded Brutosaur", "Sold! Tilly keeps the keys, %s, and Gizzy keeps the books. Her mother and father think she's still on GM Island." },
     };
 
     bool Unlocked(Player* player, uint32 product)

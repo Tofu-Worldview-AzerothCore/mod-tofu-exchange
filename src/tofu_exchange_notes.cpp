@@ -271,7 +271,7 @@ namespace TofuExchange::Notes
         Counts out = up ? ChangeUp(held) : BreakDown(held);
         if (out == held)
         {
-            Whisper(player, creature, up ? Voice::Pick(creature, "Your doubloons are already as big as they come, $n.", "They don't come any bigger, $n. Dad says the next size up is a shield.") : Voice::Pick(creature, "Those are all 1,000g doubloons, $n. I don't strike anything smaller.", "Those are all 1,000g doubloons, $n. Any smaller and it's just gold."));
+            Whisper(player, creature, up ? Voice::Pick(creature, "Your doubloons are already as big as they come, $n.", "They don't come any bigger, $n. Gizzlo says the next size up is a shield.") : Voice::Pick(creature, "Those are all 1,000g doubloons, $n. I don't strike anything smaller.", "Those are all 1,000g doubloons, $n. Any smaller and it's just gold."));
             return;
         }
 

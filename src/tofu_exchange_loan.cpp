@@ -321,7 +321,7 @@ namespace TofuExchange::Loan
             sDebts[guid] = d;
             sRows = uint32(sDebts.size());
         }
-        Whisper(player, creature, Voice::IsGizzy(creature) ? "Signed, stamped, and blotted! That's " + Money(d.owed) + " you owe, $n. Dad does the collecting, and Dad never forgets." : "Pleasure doing business, $n! You owe the Raiders " + Money(d.owed) + ". Every copper that comes your way comes to me until it's paid.");
+        Whisper(player, creature, Voice::IsGizzy(creature) ? "Signed, stamped, and blotted! That's " + Money(d.owed) + " you owe, $n. Gizzlo does the collecting, and Gizzlo never forgets." : "Pleasure doing business, $n! You owe the Raiders " + Money(d.owed) + ". Every copper that comes your way comes to me until it's paid.");
         LOG_INFO("module", "mod-tofu-exchange: {} ({}): loan of {} taken, owes {}.", player->GetName(), guid, Money(principal), Money(d.owed));
 #ifdef TOFU_HAS_JOURNAL_ISLAND
         Journal::Island::OnLoanTaken(player);

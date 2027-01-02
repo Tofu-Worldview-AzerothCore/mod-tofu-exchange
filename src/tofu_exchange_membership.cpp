@@ -76,7 +76,7 @@ namespace TofuExchange::Club
         char const* fullName;                          // used in the join confirm box
         char const* joinLabel;                         // "<joinLabel> <premium> a week."
         char const* welcome;                           // Gizzlo's whisper on joining
-        char const* welcomeGizzy;                      // his daughter's
+        char const* welcomeGizzy;                      // Gizzy's
         char const* covered;                           // the payment mail's coverage sentence (the club adds its cap, or "in full" with no cap)
         char const* guarantee;                         // the payment mail's last line before the signature
         bool hasCap;
@@ -535,7 +535,7 @@ namespace TofuExchange::Club
         SaveRow(trans, p, m);
         CharacterDatabase.CommitTransaction(trans);
         PutMember(p, m);
-        Whisper(player, creature, autorenew ? Voice::Pick(creature, "Back on the books! Your membership will renew as usual.", "I never really crossed you out, $n. It renews as usual!") : Voice::Pick(creature, "Renewal canceled. Your coverage runs until your paid week ends. No hard feelings... well, some.", "Canceled. You're covered until your paid week ends. I'll be the one telling Dad, so thanks for that."));
+        Whisper(player, creature, autorenew ? Voice::Pick(creature, "Back on the books! Your membership will renew as usual.", "I never really crossed you out, $n. It renews as usual!") : Voice::Pick(creature, "Renewal canceled. Your coverage runs until your paid week ends. No hard feelings... well, some.", "Canceled. You're covered until your paid week ends. I'll be the one telling Gizzlo, so thanks for that."));
         LOG_INFO("module", "mod-tofu-exchange: {} ({}): {} renewal {}.", player->GetName(), m.guid, PRODUCT[p].logName, autorenew ? "resumed" : "canceled");
     }
 
